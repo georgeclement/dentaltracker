@@ -56,7 +56,7 @@ Open Terminal 1: In vscode View->terminal or (Ctrl + `)
 cd api
 # 0. Rename .env.sample to .env and update database credentials
 # On Windows:
-ren .env.local .env
+ren env.sample .env
 # On macOS/Linux:
 mv .env.local .env 
 
