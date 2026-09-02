@@ -107,7 +107,6 @@ Manage users, test endpoints, and generate JWT tokens directly using the interac
 Navigate to `http://localhost:8000/docs` in your browser.
 
 ### Step 2: Register Accounts (`POST /api/v1/auth/register`)
-
 Expand `POST /api/v1/auth/register` and click **Try it out**.
 
 #### Create a Student Account:
@@ -119,6 +118,12 @@ Expand `POST /api/v1/auth/register` and click **Try it out**.
   "role": "student"
 }
 ```
+##### By default 5 students are created for 2 batches
+student1@skagit.edu, student2@skagit.edu, student3@skagit.edu for batch1(Cohort 3-A)
+student4@skagit.edu, student5@skagit.edu for batch2(Cohort 3-B)
+password for all users is password123
+This is for faculty to create test for students of same semester and same branch 
+Associating students dynamically is pending so we will update again.
 
 #### Create an Instructor / Faculty Account:
 ```json
