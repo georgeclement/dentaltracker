@@ -13,7 +13,8 @@ import {
   CheckCircle2,
   X,
   UserCheck,
-  Layers
+  Layers,
+  Users
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -55,6 +56,7 @@ export function Sidebar({
         { id: "encounters", label: "Encounter Evaluation Queue", icon: Stethoscope, badge: null },
         { id: "competencies", label: "EPA & Student Coaching", icon: Award, badge: null },
         { id: "batches", label: "Batches & Practical Tests", icon: Layers, badge: "2 Batches" },
+        { id: "students", label: "Student Directory", icon: Users, badge: "Roster" },
         { id: "calibration", label: "Inter-rater Calibration", icon: Sliders, badge: "κ Engine" },
         { id: "reports", label: "CODA Accreditation Reports", icon: FileSpreadsheet, badge: "CSV" },
       ];

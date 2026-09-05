@@ -103,6 +103,31 @@ export const apiClient = {
     clearAccessToken();
   },
 
+  // --- USER & STUDENT MANAGEMENT MODULE ---
+  async getStudents() {
+    return request<any[]>("/users?role=student");
+  },
+
+  async createStudent(studentData: { full_name: string; email: string; password: string; batch_id?: number }) {
+    return request<any>("/users/students", {
+      method: "POST",
+      body: JSON.stringify(studentData),
+    });
+  },
+
+  async updateStudent(id: number | string, data: { full_name?: string; email?: string; password?: string; batch_id?: number; is_active?: boolean }) {
+    return request<any>(`/users/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  },
+
+  async deleteStudent(id: number | string) {
+    return request<any>(`/users/${id}`, {
+      method: "DELETE",
+    });
+  },
+
   // --- ENCOUNTERS MODULE ---
   async getEncounters(statusFilter?: string) {
     const query = statusFilter ? `?status=${encodeURIComponent(statusFilter)}` : "";
@@ -144,6 +169,13 @@ export const apiClient = {
   async createEPA(epaData: any) {
     return request<any>("/competencies/epas", {
       method: "POST",
+      body: JSON.stringify(epaData),
+    });
+  },
+
+  async updateEPA(epaId: number | string, epaData: any) {
+    return request<any>(`/competencies/epas/${epaId}`, {
+      method: "PUT",
       body: JSON.stringify(epaData),
     });
   },
@@ -222,7 +254,7 @@ export const apiClient = {
     return request<any[]>("/batches");
   },
 
-  async createBatch(batchData: { name: string; code: string; academic_year?: string; description?: string }) {
+  async createBatch(batchData: { name: string; code: string; academic_year?: string; description?: string; student_ids?: number[] }) {
     return request<any>("/batches", {
       method: "POST",
       body: JSON.stringify(batchData),

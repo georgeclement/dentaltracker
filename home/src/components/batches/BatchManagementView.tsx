@@ -28,6 +28,7 @@ interface BatchManagementViewProps {
 export function BatchManagementView({ userRole }: BatchManagementViewProps) {
   const [batches, setBatches] = useState<any[]>([]);
   const [tests, setTests] = useState<any[]>([]);
+  const [unassignedStudents, setUnassignedStudents] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<"tests" | "batches" | "create_test" | "create_batch">("tests");
 
@@ -42,6 +43,7 @@ export function BatchManagementView({ userRole }: BatchManagementViewProps) {
   const [batchName, setBatchName] = useState("");
   const [batchCode, setBatchCode] = useState("");
   const [batchDesc, setBatchDesc] = useState("");
+  const [selectedStudentIds, setSelectedStudentIds] = useState<number[]>([]);
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -54,12 +56,17 @@ export function BatchManagementView({ userRole }: BatchManagementViewProps) {
   async function loadData() {
     setLoading(true);
     try {
-      const [bList, tList] = await Promise.all([
+      const [bList, tList, sList] = await Promise.all([
         apiClient.getBatches().catch(() => []),
-        apiClient.getTests().catch(() => [])
+        apiClient.getTests().catch(() => []),
+        apiClient.getStudents().catch(() => [])
       ]);
       setBatches(bList);
       setTests(tList);
+      
+      const unassigned = (sList || []).filter((s: any) => !s.batch_id);
+      setUnassignedStudents(unassigned);
+
       if (bList.length > 0 && selectedBatchIds.length === 0) {
         setSelectedBatchIds(bList.map((b: any) => b.id)); // Select all batches by default
       }
@@ -116,6 +123,22 @@ export function BatchManagementView({ userRole }: BatchManagementViewProps) {
     }
   };
 
+  const toggleStudentSelection = (id: number) => {
+    if (selectedStudentIds.includes(id)) {
+      setSelectedStudentIds(selectedStudentIds.filter((sId) => sId !== id));
+    } else {
+      setSelectedStudentIds([...selectedStudentIds, id]);
+    }
+  };
+
+  const handleSelectAllUnassigned = () => {
+    if (selectedStudentIds.length === unassignedStudents.length) {
+      setSelectedStudentIds([]);
+    } else {
+      setSelectedStudentIds(unassignedStudents.map((s) => s.id));
+    }
+  };
+
   const handleCreateBatch = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!batchName.trim() || !batchCode.trim()) {
@@ -131,12 +154,14 @@ export function BatchManagementView({ userRole }: BatchManagementViewProps) {
       await apiClient.createBatch({
         name: batchName,
         code: batchCode,
-        description: batchDesc
+        description: batchDesc,
+        student_ids: selectedStudentIds
       });
-      setSuccessMsg("New Student Batch created successfully!");
+      setSuccessMsg("New Student Batch created and selected students enrolled successfully!");
       setBatchName("");
       setBatchCode("");
       setBatchDesc("");
+      setSelectedStudentIds([]);
       await loadData();
       setTimeout(() => {
         setSuccessMsg("");
@@ -551,6 +576,69 @@ export function BatchManagementView({ userRole }: BatchManagementViewProps) {
                 placeholder="e.g. Pediatric & Preventive Dentistry Rotation Group..."
                 className="w-full rounded-xl bg-background border border-border p-2.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
               />
+            </div>
+
+            {/* Unassigned Students Selection (Multiselect) */}
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                  <UserCheck className="w-3.5 h-3.5 text-cyan-400" />
+                  <span>Enrol Unassigned Students to this Batch (Multiselect):</span>
+                </label>
+                {unassignedStudents.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleSelectAllUnassigned}
+                    className="text-[11px] text-cyan-400 hover:underline font-medium"
+                  >
+                    {selectedStudentIds.length === unassignedStudents.length ? "Deselect All" : "Select All Unassigned"}
+                  </button>
+                )}
+              </div>
+
+              {unassignedStudents.length === 0 ? (
+                <div className="p-3 rounded-xl bg-muted/40 border border-border text-muted-foreground text-[11px] text-center">
+                  All registered students are currently assigned to existing batches.
+                </div>
+              ) : (
+                <div className="border border-border rounded-xl bg-background p-3 max-h-48 overflow-y-auto space-y-2 no-scrollbar">
+                  {unassignedStudents.map((student) => {
+                    const isSelected = selectedStudentIds.includes(student.id);
+                    return (
+                      <div
+                        key={student.id}
+                        onClick={() => toggleStudentSelection(student.id)}
+                        className={`flex items-center justify-between p-2 rounded-lg cursor-pointer transition-colors text-xs border ${
+                          isSelected
+                            ? "bg-cyan-500/10 border-cyan-500/40 text-foreground"
+                            : "bg-card border-border/60 hover:bg-muted/50 text-muted-foreground"
+                        }`}
+                      >
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            onChange={() => {}}
+                            className="rounded border-border text-cyan-500 focus:ring-cyan-500 w-4 h-4 cursor-pointer"
+                          />
+                          <div>
+                            <div className="font-semibold text-foreground">{student.full_name || "Unnamed Student"}</div>
+                            <div className="text-[10px] text-muted-foreground font-mono">{student.email}</div>
+                          </div>
+                        </div>
+                        {isSelected && (
+                          <Badge className="bg-cyan-500/20 text-cyan-300 border-cyan-500/30 text-[10px]">
+                            Selected
+                          </Badge>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+              <p className="text-[10px] text-muted-foreground mt-1">
+                Only showing students who do not currently belong to any batch.
+              </p>
             </div>
 
             <div className="pt-3 flex justify-end gap-2">

@@ -10,9 +10,10 @@ import { apiClient } from "@/lib/api-client";
 interface CoachingPlanModalProps {
   isOpen: boolean;
   onClose: () => void;
+  onSavePlan?: () => void;
 }
 
-export function CoachingPlanModal({ isOpen, onClose }: CoachingPlanModalProps) {
+export function CoachingPlanModal({ isOpen, onClose, onSavePlan }: CoachingPlanModalProps) {
   const [studentId, setStudentId] = useState("Student-108 (Cohort 3)");
   const [targetEpa, setTargetEpa] = useState("EPA 2.3 - Stainless Steel Crown Placement");
   const [goal, setGoal] = useState("Achieve 'Competent' rating on 3 consecutive typodont simulations before Swinomish clinic shift.");
@@ -34,6 +35,7 @@ export function CoachingPlanModal({ isOpen, onClose }: CoachingPlanModalProps) {
         target_action: goal
       });
       setIsSaved(true);
+      onSavePlan?.();
       setTimeout(() => {
         setIsSaved(false);
         onClose();
@@ -41,6 +43,7 @@ export function CoachingPlanModal({ isOpen, onClose }: CoachingPlanModalProps) {
     } catch (err: any) {
       console.warn("API coaching plan error, closing modal fallback:", err.message);
       setIsSaved(true);
+      onSavePlan?.();
       setTimeout(() => {
         setIsSaved(false);
         onClose();

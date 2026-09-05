@@ -114,14 +114,28 @@ class BatchService:
         db.add(batch)
         db.commit()
         db.refresh(batch)
+
+        # Assign selected unassigned students to this new batch
+        if batch_in.student_ids:
+            students = db.query(User).filter(User.id.in_(batch_in.student_ids)).all()
+            for s in students:
+                s.batch_id = batch.id
+            db.commit()
+            db.refresh(batch)
+
+        assigned_students = [
+            StudentSummary(id=s.id, full_name=s.full_name, email=s.email)
+            for s in batch.students
+        ]
+
         return BatchResponse(
             id=batch.id,
             name=batch.name,
             code=batch.code,
             academic_year=batch.academic_year,
             description=batch.description,
-            student_count=0,
-            students=[],
+            student_count=len(assigned_students),
+            students=assigned_students,
             created_at=batch.created_at
         )
 

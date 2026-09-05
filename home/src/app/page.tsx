@@ -15,6 +15,7 @@ import { EPACreateEditModal } from "@/components/competencies/EPACreateEditModal
 import { CoachingPlanModal } from "@/components/coaching/CoachingPlanModal";
 import { BatchTestModal } from "@/components/batches/BatchTestModal";
 import { BatchManagementView } from "@/components/batches/BatchManagementView";
+import { StudentManagementView } from "@/components/students/StudentManagementView";
 import { CalibrationTable } from "@/components/calibration/CalibrationTable";
 import { CODAReportExport } from "@/components/reports/CODAReportExport";
 import { apiClient, getAccessToken, clearAccessToken } from "@/lib/api-client";
@@ -43,6 +44,24 @@ export default function Home() {
   const [activeTab, setActiveTab] = useState("overview");
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
+  // Restore tab preference on page reload
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const savedTab = localStorage.getItem("activeTab") || window.location.hash.replace("#", "");
+      if (savedTab && tabTitles[savedTab]) {
+        setActiveTab(savedTab);
+      }
+    }
+  }, []);
+
+  const handleTabChange = (tab: string) => {
+    setActiveTab(tab);
+    if (typeof window !== "undefined") {
+      localStorage.setItem("activeTab", tab);
+      window.location.hash = tab;
+    }
+  };
+
   // Modal states
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isPreclinicalLabOpen, setIsPreclinicalLabOpen] = useState(false);
@@ -50,6 +69,7 @@ export default function Home() {
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [isFacultyEvalOpen, setIsFacultyEvalOpen] = useState(false);
   const [isCreateEpaOpen, setIsCreateEpaOpen] = useState(false);
+  const [selectedEpaToEdit, setSelectedEpaToEdit] = useState<any | null>(null);
   const [isCoachingPlanOpen, setIsCoachingPlanOpen] = useState(false);
   const [isBatchModalOpen, setIsBatchModalOpen] = useState(false);
 
@@ -61,6 +81,7 @@ export default function Home() {
     encounters: "Clinical Encounters & Simulation Labs",
     competencies: "Entrustable Professional Activities (EPAs)",
     batches: "Student Batches & Multi-Batch Tests",
+    students: "Student Roster & Directory Management",
     calibration: "Inter-rater Reliability & Calibration Engine",
     reports: "CODA Accreditation Reports & Exports"
   };
@@ -218,7 +239,7 @@ export default function Home() {
       {/* Left Sidebar */}
       <Sidebar
         activeTab={activeTab}
-        setActiveTab={setActiveTab}
+        setActiveTab={handleTabChange}
         currentUser={currentUser}
         onLogout={handleLogout}
         onOpenNewEncounter={() => setIsModalOpen(true)}
@@ -439,7 +460,8 @@ export default function Home() {
           {/* Tab 3: EPA & Competencies */}
           {activeTab === "competencies" && (
             <EPAMatrix
-              onOpenCreateEpa={() => setIsCreateEpaOpen(true)}
+              onOpenCreateEpa={() => { setSelectedEpaToEdit(null); setIsCreateEpaOpen(true); }}
+              onEditEpa={(epa) => { setSelectedEpaToEdit(epa); setIsCreateEpaOpen(true); }}
               onOpenCoachingPlan={() => setIsCoachingPlanOpen(true)}
               userRole={currentUser.role}
             />
@@ -449,6 +471,9 @@ export default function Home() {
           {activeTab === "batches" && (
             <BatchManagementView userRole={currentUser.role} />
           )}
+
+          {/* Tab: Student Directory & Management */}
+          {activeTab === "students" && <StudentManagementView />}
 
           {/* Tab 4: Inter-rater Calibration */}
           {activeTab === "calibration" && (
@@ -495,13 +520,18 @@ export default function Home() {
 
       <EPACreateEditModal
         isOpen={isCreateEpaOpen}
-        onClose={() => setIsCreateEpaOpen(false)}
-        onSaveEPA={(newEpa) => console.log("New EPA:", newEpa)}
+        onClose={() => { setIsCreateEpaOpen(false); setSelectedEpaToEdit(null); }}
+        onSaveEPA={() => {
+          setIsCreateEpaOpen(false);
+          setSelectedEpaToEdit(null);
+        }}
+        editingEpa={selectedEpaToEdit}
       />
 
       <CoachingPlanModal
         isOpen={isCoachingPlanOpen}
         onClose={() => setIsCoachingPlanOpen(false)}
+
       />
 
       <BatchTestModal

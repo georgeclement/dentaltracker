@@ -17,7 +17,7 @@ class BatchBase(BaseModel):
     description: Optional[str] = None
 
 class BatchCreate(BatchBase):
-    pass
+    student_ids: Optional[List[int]] = []
 
 class BatchResponse(BatchBase):
     id: int

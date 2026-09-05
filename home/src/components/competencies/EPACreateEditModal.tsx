@@ -11,9 +11,10 @@ interface EPACreateEditModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSaveEPA: (newEpa: any) => void;
+  editingEpa?: any | null;
 }
 
-export function EPACreateEditModal({ isOpen, onClose, onSaveEPA }: EPACreateEditModalProps) {
+export function EPACreateEditModal({ isOpen, onClose, onSaveEPA, editingEpa }: EPACreateEditModalProps) {
   const [domain, setDomain] = useState("Domain 2: Direct Restorative Care");
   const [codaStandard, setCodaStandard] = useState("CODA Standard 2-12");
   const [epaCode, setEpaCode] = useState("EPA 2.4");
@@ -21,6 +22,25 @@ export function EPACreateEditModal({ isOpen, onClose, onSaveEPA }: EPACreateEdit
   const [criteria, setCriteria] = useState("Cavity margin precision, rubber dam isolation, matrix contact tightness.");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  React.useEffect(() => {
+    if (isOpen) {
+      if (editingEpa) {
+        setDomain(editingEpa.domain || "Domain 2: Direct Restorative Care");
+        setCodaStandard(editingEpa.coda_standard || editingEpa.codaStandard || "CODA Standard 2-12");
+        setEpaCode(editingEpa.code || editingEpa.id || "EPA 2.4");
+        setEpaName(editingEpa.name || editingEpa.title || "");
+        setCriteria(editingEpa.rubric_criteria || editingEpa.criteria || "");
+      } else {
+        setDomain("Domain 1: Health Promotion & Disease Prevention");
+        setCodaStandard("CODA Standard 2-8");
+        setEpaCode(`EPA ${Math.floor(Math.random() * 5 + 1)}.${Math.floor(Math.random() * 9 + 1)}`);
+        setEpaName("");
+        setCriteria("");
+      }
+      setError("");
+    }
+  }, [isOpen, editingEpa]);
 
   if (!isOpen) return null;
 
@@ -30,7 +50,7 @@ export function EPACreateEditModal({ isOpen, onClose, onSaveEPA }: EPACreateEdit
     setError("");
 
     const newEpaObj = {
-      id: epaCode,
+      id: editingEpa?.id || epaCode,
       code: epaCode,
       name: epaName,
       domain,
@@ -45,11 +65,16 @@ export function EPACreateEditModal({ isOpen, onClose, onSaveEPA }: EPACreateEdit
     };
 
     try {
-      await apiClient.createEPA(newEpaObj);
+      if (editingEpa && (editingEpa.raw_id || typeof editingEpa.id === "number")) {
+        const epaId = editingEpa.raw_id || editingEpa.id;
+        await apiClient.updateEPA(epaId, newEpaObj);
+      } else {
+        await apiClient.createEPA(newEpaObj);
+      }
       onSaveEPA(newEpaObj);
       onClose();
     } catch (err: any) {
-      setError(err.message || "Failed to create EPA competency rule on backend.");
+      setError(err.message || "Failed to save EPA competency rule on backend.");
     } finally {
       setLoading(false);
     }
@@ -65,7 +90,9 @@ export function EPACreateEditModal({ isOpen, onClose, onSaveEPA }: EPACreateEdit
                 Admin Competency Management
               </Badge>
             </div>
-            <h2 className="text-xl font-bold tracking-tight">Create / Modify EPA Rule & Rubric</h2>
+            <h2 className="text-xl font-bold tracking-tight">
+              {editingEpa ? `Edit EPA Rule: ${editingEpa.code || editingEpa.id}` : "Create New EPA Rule & Rubric"}
+            </h2>
             <p className="text-xs text-slate-300 mt-1">
               Define Entrustable Professional Activities & CODA mapping without custom coding (RFP Q19).
             </p>
@@ -90,7 +117,7 @@ export function EPACreateEditModal({ isOpen, onClose, onSaveEPA }: EPACreateEdit
             <select
               value={domain}
               onChange={(e) => setDomain(e.target.value)}
-              className="w-full bg-muted/50 border border-border rounded-lg p-2.5 text-xs text-foreground"
+              className="w-full bg-background border border-border rounded-xl p-2.5 text-xs text-foreground focus:ring-2 focus:ring-primary focus:outline-none [&>option]:bg-background [&>option]:text-foreground"
             >
               <option value="Domain 1: Health Promotion & Disease Prevention">Domain 1: Health Promotion & Disease Prevention</option>
               <option value="Domain 2: Direct Restorative Care">Domain 2: Direct Restorative Care</option>
@@ -104,7 +131,7 @@ export function EPACreateEditModal({ isOpen, onClose, onSaveEPA }: EPACreateEdit
               <Input
                 value={epaCode}
                 onChange={(e) => setEpaCode(e.target.value)}
-                className="bg-muted/50 border-border text-xs font-mono"
+                className="bg-background border-border text-xs font-mono text-foreground h-10"
                 placeholder="e.g. EPA 2.4"
               />
             </div>
@@ -113,7 +140,7 @@ export function EPACreateEditModal({ isOpen, onClose, onSaveEPA }: EPACreateEdit
               <Input
                 value={codaStandard}
                 onChange={(e) => setCodaStandard(e.target.value)}
-                className="bg-muted/50 border-border text-xs"
+                className="bg-background border-border text-xs text-foreground h-10"
                 placeholder="e.g. CODA Standard 2-12"
               />
             </div>
@@ -124,7 +151,7 @@ export function EPACreateEditModal({ isOpen, onClose, onSaveEPA }: EPACreateEdit
             <Input
               value={epaName}
               onChange={(e) => setEpaName(e.target.value)}
-              className="bg-muted/50 border-border text-xs font-semibold"
+              className="bg-background border-border text-xs font-semibold text-foreground h-10"
             />
           </div>
 
@@ -134,7 +161,7 @@ export function EPACreateEditModal({ isOpen, onClose, onSaveEPA }: EPACreateEdit
               rows={3}
               value={criteria}
               onChange={(e) => setCriteria(e.target.value)}
-              className="w-full bg-muted/50 border border-border rounded-lg p-2.5 text-xs text-foreground"
+              className="w-full bg-background border border-border rounded-xl p-2.5 text-xs text-foreground focus:ring-2 focus:ring-primary focus:outline-none"
               placeholder="Describe rubric scoring guidance for Acceptable vs Unacceptable..."
             />
           </div>
@@ -143,7 +170,7 @@ export function EPACreateEditModal({ isOpen, onClose, onSaveEPA }: EPACreateEdit
             <Button type="button" variant="outline" onClick={onClose} className="h-9 px-4 text-xs">
               Cancel
             </Button>
-            <Button type="submit" className="h-9 px-5 bg-purple-600 hover:bg-purple-500 text-white text-xs gap-1.5 shadow-md shadow-purple-500/20">
+            <Button type="submit" disabled={loading} className="h-9 px-5 bg-purple-600 hover:bg-purple-500 text-white text-xs gap-1.5 shadow-md shadow-purple-500/20">
               <Save className="w-4 h-4" /> Save EPA Standard
             </Button>
           </div>

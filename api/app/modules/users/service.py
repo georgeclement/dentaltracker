@@ -27,6 +27,7 @@ class UserService:
             email=user_in.email,
             full_name=user_in.full_name,
             role=user_in.role,
+            batch_id=user_in.batch_id,
             hashed_password=hashed_pass,
             is_active=user_in.is_active,
             two_factor_enabled=user_in.two_factor_enabled
@@ -44,7 +45,9 @@ class UserService:
             user.full_name = user_in.full_name
         if user_in.role is not None:
             user.role = user_in.role
-        if user_in.password is not None:
+        if user_in.batch_id is not None:
+            user.batch_id = user_in.batch_id
+        if user_in.password is not None and user_in.password.strip():
             user.hashed_password = get_password_hash(user_in.password)
         if user_in.is_active is not None:
             user.is_active = user_in.is_active
@@ -54,6 +57,12 @@ class UserService:
         db.commit()
         db.refresh(user)
         return user
+
+    @staticmethod
+    def delete(db: Session, user: User) -> bool:
+        db.delete(user)
+        db.commit()
+        return True
 
     @staticmethod
     def get_dashboard_stats(db: Session, user: User) -> dict:

@@ -12,6 +12,17 @@ class CompetencyService:
 
     @staticmethod
     def create_epa(db: Session, epa_in: EPACreate) -> EPACompetency:
+        existing = db.query(EPACompetency).filter(EPACompetency.code == epa_in.code).first()
+        if existing:
+            existing.domain = epa_in.domain
+            existing.name = epa_in.name
+            existing.coda_standard = epa_in.coda_standard
+            existing.rubric_criteria = epa_in.rubric_criteria
+            existing.target_level = epa_in.target_level
+            db.commit()
+            db.refresh(existing)
+            return existing
+
         new_epa = EPACompetency(
             code=epa_in.code,
             domain=epa_in.domain,
@@ -24,6 +35,21 @@ class CompetencyService:
         db.commit()
         db.refresh(new_epa)
         return new_epa
+
+    @staticmethod
+    def update_epa(db: Session, epa_id: int, epa_in: EPACreate) -> Optional[EPACompetency]:
+        epa = db.query(EPACompetency).filter(EPACompetency.id == epa_id).first()
+        if not epa:
+            return None
+        epa.code = epa_in.code
+        epa.domain = epa_in.domain
+        epa.name = epa_in.name
+        epa.coda_standard = epa_in.coda_standard
+        epa.rubric_criteria = epa_in.rubric_criteria
+        epa.target_level = epa_in.target_level
+        db.commit()
+        db.refresh(epa)
+        return epa
 
     @staticmethod
     def create_coaching_plan(db: Session, instructor_id: int, plan_in: CoachingPlanCreate) -> CoachingPlan:
